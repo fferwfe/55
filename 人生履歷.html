@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>人生進行式 · 擲骰拼人生</title>
+<style>
+  :root{--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--bg:#f6f3ee;--card:#fff;--main:#7c3aed;--main2:#a78bfa;--ok:#16a34a;--bad:#dc2626}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent}
+  .wrap{max-width:560px;margin:0 auto;padding:12px 12px 90px}
+  h1{font-size:22px;margin:6px 0 2px}
+  h2{font-size:18px;margin:4px 0 10px}
+  h3{font-size:15px;margin:16px 0 8px;padding-left:8px;border-left:4px solid var(--main)}
+  .sub{color:var(--muted);font-size:13px}
+  .box{background:var(--card);border-radius:14px;padding:14px;box-shadow:0 2px 10px rgba(0,0,0,.06);margin-bottom:12px}
+  button{font:inherit;cursor:pointer;border:none;border-radius:10px;padding:12px 14px;font-weight:700}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  .btn{background:var(--main);color:#fff;width:100%;font-size:16px}
+  .btn.alt{background:#fff;color:var(--main);border:2px solid var(--main)}
+  .btn.gray{background:#e5e7eb;color:var(--ink)}
+  .row{display:flex;gap:8px;align-items:center}
+  .row>*{flex:1}
+  input,select{font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;width:100%;background:#fff}
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .stage{display:flex;gap:4px;margin:6px 0 12px}
+  .stage div{flex:1;text-align:center;font-size:12px;padding:6px 0;border-radius:8px;background:#ece7f8;color:var(--muted)}
+  .stage div.on{background:var(--main);color:#fff;font-weight:700}
+  .dice{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+  .die{width:66px;height:66px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;box-shadow:0 4px 0 rgba(0,0,0,.18);position:relative;user-select:none;transition:transform .15s}
+  .die .ic{font-size:26px;line-height:1.1}
+  .die.keep{outline:4px solid #111;outline-offset:2px}
+  .die.keep::after{content:'🔒';position:absolute;top:-10px;right:-10px;font-size:16px}
+  .die.sad::after{content:'⛓';position:absolute;top:-10px;right:-10px;font-size:16px}
+  .die.roll{animation:spin .4s}
+  @keyframes spin{from{transform:rotate(-25deg) scale(.7)}to{transform:none}}
+  .pool{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+  .chip{display:inline-flex;align-items:center;gap:3px;padding:4px 9px;border-radius:999px;font-size:13px;font-weight:700;background:#f3f4f6}
+  .market{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .lc{border:2px solid var(--line);border-radius:12px;padding:10px;background:#fff;display:flex;flex-direction:column;gap:6px}
+  .lc.can{border-color:var(--ok)}
+  .lc .nm{font-weight:800;font-size:15px}
+  .lc .meta{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+  .lc .pts{font-weight:800;color:var(--main);font-size:14px}
+  .lc .perm{font-size:12px;background:#ecfdf5;color:#065f46;border-radius:6px;padding:2px 6px;align-self:flex-start}
+  .lc button{padding:8px;font-size:14px}
+  .cost{display:flex;gap:4px;flex-wrap:wrap}
+  .secret{background:#1f2937;color:#fff;border-radius:12px;padding:12px;text-align:center;user-select:none;-webkit-user-select:none;touch-action:none}
+  .secret .hid{letter-spacing:3px;color:#9ca3af}
+  .tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  .tabs button{flex:1;background:none;color:var(--muted);font-size:13px;padding:8px}
+  .tabs button.on{color:var(--main)}
+  .pl{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+  .pl:last-child{border:none}
+  .pl.cur{background:#f5f3ff;margin:0 -14px;padding:10px 14px}
+  .cats{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+  .score{font-size:22px;font-weight:800;color:var(--main)}
+  .toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:50;max-width:90%;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
+  .toast.show{opacity:1}
+  .log{font-size:12px;color:var(--muted);line-height:1.7;max-height:140px;overflow:auto}
+  .big{font-size:40px;text-align:center;margin:10px 0}
+  .center{text-align:center}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:center}
+  th{color:var(--muted);font-weight:600}
+  td:first-child,th:first-child{text-align:left}
+  .rules{font-size:13px;line-height:1.8;color:#374151}
+  .rules b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<nav class="tabs" id="tabs" style="display:none">
+  <button data-tab="play" class="on">🎲 回合</button>
+  <button data-tab="all">👥 全體</button>
+  <button data-tab="rules">📖 規則</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= 資料 ================= */
+const RES = {
+  wis:  {n:'智慧', i:'💡', c:'#3b82f6'},
+  money:{n:'金錢', i:'💰', c:'#d97706'},
+  soc:  {n:'人際', i:'🤝', c:'#f97316'},
+  hp:   {n:'健康', i:'🏃', c:'#16a34a'},
+  joy:  {n:'快樂', i:'😊', c:'#ec4899'},   // 萬用
+  sad:  {n:'低潮', i:'😢', c:'#64748b'}
+};
+const FACES = ['wis','money','soc','hp','joy','sad'];
+const BASIC = ['wis','money','soc','hp'];
+const CATS = {
+  study:{n:'學習',i:'📚'}, work:{n:'事業',i:'💼'}, family:{n:'家庭',i:'🏠'},
+  health:{n:'健康',i:'🌿'}, hobby:{n:'興趣',i:'🎨'}, wealth:{n:'財富',i:'💎'}
+};
+const STAGES = ['青春','打拼','收穫'];
+
+// [名稱, 類別, 費用, 分數, 每回合固定產出]
+const CARD_DATA = {
+  1:[
+    ['認真讀書','study',{wis:1},1,'wis'],
+    ['社團活動','hobby',{soc:1},1,'soc'],
+    ['課後打工','work',{hp:1},0,'money'],
+    ['晨跑習慣','health',{hp:1},1,'hp'],
+    ['零用錢記帳','wealth',{money:1},0,'money'],
+    ['初戀','family',{soc:2},2],
+    ['學才藝','hobby',{wis:1,money:1},2],
+    ['考上大學','study',{wis:2},3],
+    ['存第一桶金','wealth',{money:2},2],
+    ['校隊比賽','health',{hp:1,soc:1},2],
+    ['第一份實習','work',{wis:1,soc:1},2],
+    ['交換學生','study',{wis:1,money:1,soc:1},4],
+  ],
+  2:[
+    ['升職加薪','work',{wis:2,soc:1},4],
+    ['自己創業','work',{money:2,wis:1,soc:1},6],
+    ['步入禮堂','family',{soc:2,money:1},4],
+    ['迎接寶寶','family',{soc:1,money:2,hp:1},6],
+    ['買下第一間房','wealth',{money:4},6],
+    ['定期定額投資','wealth',{money:2,wis:1},2,'money'],
+    ['讀研究所','study',{wis:3},4],
+    ['考取證照','study',{wis:2,money:1},2,'wis'],
+    ['健身房會員','health',{money:1,hp:2},2,'hp'],
+    ['完成全馬','health',{hp:3},4],
+    ['機車環島','hobby',{money:1,hp:1,soc:1},3],
+    ['組樂團','hobby',{soc:2,wis:1},2,'joy'],
+  ],
+  3:[
+    ['出版回憶錄','study',{wis:3,soc:1},6],
+    ['存夠退休金','wealth',{money:4,wis:1},7],
+    ['環遊世界','hobby',{money:3,hp:2},8],
+    ['含飴弄孫','family',{soc:3,hp:1},7],
+    ['金婚紀念','family',{soc:2,hp:2},6],
+    ['百歲人瑞','health',{hp:4},7],
+    ['公園太極','health',{hp:2,wis:1},4],
+    ['成為導師','work',{wis:2,soc:2},6],
+    ['公司上市','work',{money:3,wis:2,soc:1},9],
+    ['成立基金會','wealth',{money:3,soc:2},8],
+    ['舉辦個展','hobby',{wis:2,money:1,hp:1},6],
+    ['社區志工','family',{soc:2,hp:1},4],
+  ]
+};
+
+const GOALS = [
+  {n:'書香世家', d:'📚學習卡 ≥ 3 張', pts:6, f:p=>catCount(p,'study')>=3},
+  {n:'事業狂人', d:'💼事業卡 ≥ 3 張', pts:6, f:p=>catCount(p,'work')>=3},
+  {n:'家庭至上', d:'🏠家庭卡 ≥ 3 張', pts:6, f:p=>catCount(p,'family')>=3},
+  {n:'養生達人', d:'🌿健康卡 ≥ 3 張', pts:6, f:p=>catCount(p,'health')>=3},
+  {n:'文青靈魂', d:'🎨興趣卡 ≥ 3 張', pts:6, f:p=>catCount(p,'hobby')>=3},
+  {n:'財富自由', d:'💎財富卡 ≥ 3 張', pts:6, f:p=>catCount(p,'wealth')>=3},
+  {n:'收藏人生', d:'總卡片 ≥ 10 張', pts:6, f:p=>p.cards.length>=10},
+  {n:'大器晚成', d:'「收穫」階段卡 ≥ 3 張', pts:7, f:p=>p.cards.filter(id=>CARD(id).stage===3).length>=3},
+  {n:'愈挫愈勇', d:'韌性 ≥ 2', pts:5, f:p=>p.grit>=2},
+];
+
+/* ================= 狀態 ================= */
+const SAVE_KEY = 'life-progress-v1';
+let S = null;          // 遊戲狀態
+let tab = 'play';
+let allCards = [];     // id -> card
+
+function buildCards(copies){
+  allCards = [];
+  for(const st of [1,2,3]) for(let k=0;k<copies;k++) for(const [n,cat,cost,pts,perm] of CARD_DATA[st])
+    allCards.push({id:allCards.length, n, cat, cost, pts, perm:perm||null, stage:st});
+}
+const CARD = id => allCards[id];
+const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];} return a; };
+const catCount = (p,c) => p.cards.filter(id=>CARD(id).cat===c).length;
+const stageOf = r => Math.min(3, Math.ceil(r / (S.R/3)));
+const esc = s => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+function save(){ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }
+function load(){
+  try{ const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if(s && s.v===1){ buildCards(s.copies); return s; } }catch(e){}
+  return null;
+}
+
+function newGame(names, R){
+  const copies = names.length <= 3 ? 1 : 2;
+  buildCards(copies);
+  const goals = shuffle(GOALS.map((_,i)=>i));
+  const players = names.map((n,i)=>({
+    name:n, talent: BASIC[Math.random()*4|0], goal: goals[i % goals.length], cards:[], grit:0
+  }));
+  const decks = {1:[],2:[],3:[]};
+  allCards.forEach(c => decks[c.stage].push(c.id));
+  for(const k in decks) decks[k] = shuffle(decks[k]);
+  S = { v:1, copies, R, round:1, cur:0, players, decks, market:[], stage:1,
+        phase:'pass', dice:[], rerolls:0, pool:null, free:false, bought:0, log:[] };
+  refillMarket(true);
+  addLog(`新的一局開始！共 ${R} 回合，分「青春／打拼／收穫」三個階段。`);
+  save();
+}
+
+function refillMarket(clear){
+  if(clear) S.market = [];
+  const deck = S.decks[S.stage];
+  while(S.market.length < 6 && deck.length) S.market.push(deck.pop());
+}
+function addLog(t){ S.log.unshift(t); S.log = S.log.slice(0,40); }
+
+/* ================= 計分 ================= */
+function diversity(p){
+  const k = Object.keys(CATS).filter(c=>catCount(p,c)>0).length;
+  return k>=6?10 : k===5?6 : k===4?3 : 0;
+}
+function score(p, revealGoal){
+  const cards = p.cards.reduce((s,id)=>s+CARD(id).pts,0);
+  const div = diversity(p);
+  const g = GOALS[p.goal];
+  const goal = revealGoal && g.f(p) ? g.pts : 0;
+  return {cards, div, grit:p.grit, goal, total: cards+div+p.grit+goal};
+}
+function income(p){
+  const inc = {wis:0,money:0,soc:0,hp:0,joy:0};
+  inc[p.talent]++;
+  p.cards.forEach(id=>{ const c=CARD(id); if(c.perm) inc[c.perm]++; });
+  return inc;
+}
+
+/* ================= 回合流程 ================= */
+const P = () => S.players[S.cur];
+
+function startTurn(){ S.phase='roll'; S.dice=[]; S.rerolls=0; S.bought=0; S.free=false; S.pool=null; save(); render(); }
+
+function roll(){
+  const first = S.dice.length===0;
+  if(first){ S.dice = Array.from({length:4},()=>({f:FACES[Math.random()*6|0], keep:false, fresh:true})); S.rerolls=2; }
+  else {
+    if(S.rerolls<=0) return;
+    S.rerolls--;
+    S.dice = S.dice.map(d => (d.keep||d.f==='sad') ? {...d,fresh:false} : {f:FACES[Math.random()*6|0], keep:false, fresh:true});
+  }
+  const sad = S.dice.filter(d=>d.f==='sad').length;
+  if(sad>=3){
+    P().grit++;
+    addLog(`😢 ${P().name} 擲出 ${sad} 個低潮，這回合跌倒了…（獲得 1 韌性）`);
+    S.phase='bust'; save(); render(); return;
+  }
+  save(); render();
+}
+function toggleKeep(i){
+  if(S.phase!=='roll' || !S.dice.length || S.rerolls<=0) return;
+  const d=S.dice[i]; if(d.f==='sad') return toast('低潮骰無法重擲');
+  d.keep=!d.keep; S.dice.forEach(x=>x.fresh=false); save(); render();
+}
+function toBuy(){
+  const pool = income(P());
+  S.dice.forEach(d=>{ if(d.f!=='sad') pool[d.f]++; });
+  S.pool = pool;
+  const joyDice = S.dice.filter(d=>d.f==='joy').length;
+  S.free = joyDice>=3;
+  if(S.free) addLog(`🌟 ${P().name} 擲出 ${joyDice} 個快樂，觸發「人生奇蹟」！`);
+  S.phase='buy'; save(); render();
+}
+function shortfall(cost,pool){ let s=0; for(const t in cost) s+=Math.max(0,cost[t]-(pool[t]||0)); return s; }
+function canAfford(card){ return S.bought<2 && shortfall(card.cost,S.pool) <= S.pool.joy; }
+function buy(mi, useFree){
+  const id = S.market[mi], c = CARD(id), p = P();
+  if(S.bought>=2) return toast('每回合最多買 2 張');
+  if(useFree){
+    if(!S.free) return;
+    S.free=false;
+  } else {
+    if(!canAfford(c)) return toast('資源不足');
+    for(const t in c.cost){ const own=Math.min(S.pool[t],c.cost[t]); S.pool[t]-=own; S.pool.joy-=(c.cost[t]-own); }
+  }
+  S.bought++;
+  p.cards.push(id);
+  S.market.splice(mi,1);
+  refillMarket(false);
+  addLog(`${CATS[c.cat].i} ${p.name} 獲得「${c.n}」${useFree?'（奇蹟）':''} +${c.pts} 分`);
+  save(); render();
+}
+function endTurn(){
+  S.cur++;
+  if(S.cur >= S.players.length){
+    S.cur = 0; S.round++;
+    if(S.round > S.R){ S.phase='over'; addLog('🏁 人生落幕，結算分數！'); save(); render(); return; }
+    const ns = stageOf(S.round);
+    if(ns !== S.stage){ S.stage = ns; refillMarket(true); addLog(`⏩ 進入「${STAGES[ns-1]}」階段，市場換上新卡。`); toast(`進入「${STAGES[ns-1]}」階段！`); }
+  }
+  S.phase='pass'; save(); render(); scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ================= 畫面 ================= */
+const $app = document.getElementById('app');
+function toast(t){ const el=document.getElementById('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'),1800); }
+const chip = (t,n) => `<span class="chip" style="background:${RES[t].c}22;color:${RES[t].c}">${RES[t].i}${n!=null?' '+n:''}</span>`;
+const costHtml = cost => `<div class="cost">${Object.entries(cost).map(([t,n])=>chip(t,n)).join('')}</div>`;
+
+function render(){
+  document.getElementById('tabs').style.display = (S && S.phase!=='over') ? 'flex' : 'none';
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
+  if(!S) return renderSetup();
+  if(S.phase==='over') return renderEnd();
+  if(tab==='all') return renderAll();
+  if(tab==='rules') return renderRules();
+  renderPlay();
+}
+
+function header(){
+  return `<div class="topbar"><div><b>第 ${Math.min(S.round,S.R)} / ${S.R} 回合</b> <span class="sub">· ${STAGES[S.stage-1]}階段</span></div></div>
+    <div class="stage">${STAGES.map((s,i)=>`<div class="${S.stage===i+1?'on':''}">${['🌱','🔥','🍂'][i]} ${s}</div>`).join('')}</div>`;
+}
+
+function renderSetup(){
+  const has = !!localStorage.getItem(SAVE_KEY);
+  $app.innerHTML = `
+    <div class="center" style="margin:20px 0 14px"><div class="big">🎲📜</div><h1>人生進行式</h1><div class="sub">擲骰、拼湊屬於你的人生故事｜單機輪流玩</div></div>
+    ${has?`<div class="box"><button class="btn" id="resume">▶ 繼續上一局</button></div>`:''}
+    <div class="box">
+      <h2>新的一局</h2>
+      <label class="sub">玩家人數</label>
+      <select id="cnt">${[2,3,4,5,6].map(n=>`<option ${n===4?'selected':''}>${n}</option>`).join('')}</select>
+      <div id="names" style="display:grid;gap:6px;margin:10px 0"></div>
+      <label class="sub">人生長度</label>
+      <select id="len"><option value="6">短篇（6 回合）</option><option value="9" selected>標準（9 回合）</option><option value="12">長篇（12 回合）</option></select>
+      <div style="height:12px"></div>
+      <button class="btn" id="go">開始人生 🎉</button>
+    </div>
+    <div class="box">${rulesHtml()}</div>`;
+  const drawNames = () => {
+    const n = +document.getElementById('cnt').value, box = document.getElementById('names');
+    const old = [...box.querySelectorAll('input')].map(i=>i.value);
+    box.innerHTML = Array.from({length:n},(_,i)=>`<input maxlength="8" placeholder="玩家 ${i+1}" value="${esc(old[i]||'')}">`).join('');
+  };
+  drawNames();
+  document.getElementById('cnt').onchange = drawNames;
+  if(has) document.getElementById('resume').onclick = () => { S = load(); if(!S){ localStorage.removeItem(SAVE_KEY); toast('存檔讀取失敗'); return renderSetup(); } tab='play'; render(); };
+  document.getElementById('go').onclick = () => {
+    if(has && !confirm('開新局會覆蓋上一局的進度，確定嗎？')) return;
+    const names = [...document.querySelectorAll('#names input')].map((el,i)=>el.value.trim()||`玩家 ${i+1}`);
+    newGame(names, +document.getElementById('len').value); tab='play'; render();
+  };
+}
+
+function renderPlay(){
+  const p = P();
+  if(S.phase==='pass'){
+    $app.innerHTML = header() + `
+      <div class="box center" style="padding:30px 14px">
+        <div class="sub">請把手機交給</div>
+        <div style="font-size:30px;font-weight:800;margin:8px 0 18px">${esc(p.name)}</div>
+        <button class="btn" id="start">我是 ${esc(p.name)}，開始回合</button>
+      </div>
+      <div class="box"><h3 style="margin-top:0">最近動態</h3><div class="log">${S.log.map(esc).join('<br>')}</div></div>`;
+    document.getElementById('start').onclick = startTurn;
+    return;
+  }
+  const inc = income(p), sc = score(p,false), g = GOALS[p.goal];
+  let html = header() + `
+    <div class="box">
+      <div class="row" style="align-items:flex-start">
+        <div><div class="sub">現在是</div><div style="font-size:22px;font-weight:800">${esc(p.name)}</div>
+          <div class="sub" style="margin-top:4px">天賦：${RES[p.talent].i}${RES[p.talent].n}（每回合 +1）・韌性 ${p.grit}</div></div>
+        <div style="text-align:right;flex:0 0 auto"><div class="sub">公開分數</div><div class="score">${sc.total}</div></div>
+      </div>
+      <div style="margin-top:8px" class="sub">固定收入：</div>
+      <div class="pool" style="justify-content:flex-start;margin-top:4px">${Object.entries(inc).filter(([,n])=>n).map(([t,n])=>chip(t,n)).join('')}</div>
+      <div class="secret" id="secret" style="margin-top:10px"><span class="hid">按住查看我的人生目標</span></div>
+    </div>`;
+
+  if(S.phase==='roll'){
+    const sadN = S.dice.filter(d=>d.f==='sad').length;
+    html += `<div class="box">
+      <h3 style="margin-top:0">🎲 擲骰階段</h3>
+      ${S.dice.length ? `<div class="sub center">點骰子可鎖定保留，再重擲其他的。低潮骰會被鎖死，累積 3 顆就跌倒！</div>`:`<div class="sub center">擲 4 顆骰子，最多可以重擲 2 次。</div>`}
+      <div class="dice">${S.dice.map((d,i)=>`<div class="die ${d.keep?'keep':''} ${d.f==='sad'?'sad':''} ${d.fresh?'roll':''}" data-i="${i}" style="background:${RES[d.f].c}"><span class="ic">${RES[d.f].i}</span>${RES[d.f].n}</div>`).join('') || '<div class="sub" style="padding:22px 0">尚未擲骰</div>'}</div>
+      ${S.dice.length?`<div class="center sub" style="margin-bottom:10px">低潮 ${sadN}/3　・　剩餘重擲 ${S.rerolls} 次</div>`:''}
+      <div class="row">
+        ${!S.dice.length ? `<button class="btn" id="roll">🎲 擲骰！</button>` :
+          `<button class="btn alt" id="roll" ${S.rerolls<=0 || S.dice.every(d=>d.keep||d.f==='sad')?'disabled':''}>重擲未鎖定</button>
+           <button class="btn" id="tobuy">就這樣，去買卡 →</button>`}
+      </div></div>`;
+  } else if(S.phase==='bust'){
+    html += `<div class="box center">
+      <div class="dice">${S.dice.map(d=>`<div class="die" style="background:${RES[d.f].c}"><span class="ic">${RES[d.f].i}</span>${RES[d.f].n}</div>`).join('')}</div>
+      <div class="big">😢</div><b>人生低潮…這回合跌倒了</b><div class="sub" style="margin:6px 0 14px">但你學到了堅強：韌性 +1（結算時每點 1 分）</div>
+      <button class="btn" id="end">結束回合</button></div>`;
+  } else if(S.phase==='buy'){
+    html += `<div class="box">
+      <h3 style="margin-top:0">🛒 可用資源 <span class="sub">（😊快樂可當任何資源・本回合已買 ${S.bought}/2）</span></h3>
+      <div class="pool">${Object.entries(S.pool).filter(([,n])=>n>0).map(([t,n])=>chip(t,n)).join('') || '<span class="sub">資源用完了</span>'}</div>
+      ${S.free?`<div class="center" style="margin-top:8px;color:#b45309;font-weight:700">🌟 人生奇蹟：可免費拿市場上任 1 張卡！</div>`:''}
+      <div style="height:10px"></div>
+      <button class="btn gray" id="end">結束回合 ⏭</button></div>`;
+  }
+
+  html += `<div class="box"><h3 style="margin-top:0">🏪 人生市場・${STAGES[S.stage-1]} <span class="sub">（牌庫剩 ${S.decks[S.stage].length}）</span></h3>
+    <div class="market">${S.market.map((id,mi)=>{
+      const c=CARD(id), ok = S.phase==='buy' && canAfford(c);
+      return `<div class="lc ${ok?'can':''}">
+        <div class="meta"><span>${CATS[c.cat].i} ${CATS[c.cat].n}</span><span class="pts">${c.pts} 分</span></div>
+        <div class="nm">${c.n}</div>
+        ${costHtml(c.cost)}
+        ${c.perm?`<div class="perm">每回合 +1 ${RES[c.perm].i}${RES[c.perm].n}</div>`:''}
+        ${S.phase==='buy' ? `<button class="btn" data-buy="${mi}" ${ok?'':'disabled'}>購買</button>`+
+          (S.free && S.bought<2?`<button class="btn alt" data-free="${mi}">🌟 奇蹟免費拿</button>`:'') : ''}
+      </div>`;}).join('') || '<div class="sub">這個階段的卡都被拿光了</div>'}</div></div>`;
+
+  html += myCardsHtml(p);
+  $app.innerHTML = html;
+
+  // 綁定事件
+  const sec = document.getElementById('secret');
+  const show = e => { e.preventDefault(); sec.innerHTML = `🎯 <b>${g.n}</b>：${g.d}<br><span style="color:#fbbf24">達成 +${g.pts} 分</span>　${g.f(p)?'✅ 目前已達成':'⬜ 尚未達成'}`; };
+  const hide = () => sec.innerHTML = '<span class="hid">按住查看我的人生目標</span>';
+  sec.addEventListener('pointerdown', show); ['pointerup','pointerleave','pointercancel'].forEach(ev=>sec.addEventListener(ev, hide));
+  const on = (id,f) => { const el=document.getElementById(id); if(el) el.onclick=f; };
+  on('roll', roll); on('tobuy', toBuy); on('end', endTurn);
+  $app.querySelectorAll('.die[data-i]').forEach(el=>el.onclick=()=>toggleKeep(+el.dataset.i));
+  $app.querySelectorAll('[data-buy]').forEach(el=>el.onclick=()=>buy(+el.dataset.buy,false));
+  $app.querySelectorAll('[data-free]').forEach(el=>el.onclick=()=>buy(+el.dataset.free,true));
+}
+
+function myCardsHtml(p){
+  if(!p.cards.length) return `<div class="box"><h3 style="margin-top:0">📜 我的履歷</h3><div class="sub">還是一張白紙，去寫下第一筆吧！</div></div>`;
+  return `<div class="box"><h3 style="margin-top:0">📜 我的履歷（${p.cards.length} 張）</h3>
+    ${Object.entries(CATS).map(([k,c])=>{ const list=p.cards.filter(id=>CARD(id).cat===k); return list.length?`<div style="margin:6px 0"><b>${c.i} ${c.n}</b>：<span class="sub">${list.map(id=>CARD(id).n).join('、')}</span></div>`:''; }).join('')}
+    <div class="sub" style="margin-top:6px">類別數 ${Object.keys(CATS).filter(c=>catCount(p,c)>0).length}/6 → 多元人生加分 ${diversity(p)}</div></div>`;
+}
+
+function renderAll(){
+  const ranked = S.players.map((p,i)=>({p,i,s:score(p,false)})).sort((a,b)=>b.s.total-a.s.total);
+  $app.innerHTML = header() + `<div class="box"><h3 style="margin-top:0">👥 全體玩家（公開分數，不含人生目標）</h3>
+    ${ranked.map(({p,i,s})=>`<div class="pl ${i===S.cur?'cur':''}">
+      <div><b>${esc(p.name)}</b> ${i===S.cur?'<span class="sub">← 輪到他</span>':''}
+        <div class="sub">天賦 ${RES[p.talent].i}・韌性 ${p.grit}・${p.cards.length} 張卡</div>
+        <div class="cats">${Object.entries(CATS).map(([k,c])=>{const n=catCount(p,k);return n?`<span class="chip">${c.i}${n}</span>`:'';}).join('')}</div></div>
+      <div class="score" style="flex:0 0 auto">${s.total}</div></div>`).join('')}</div>
+    <div class="box"><h3 style="margin-top:0">📰 動態紀錄</h3><div class="log" style="max-height:none">${S.log.map(esc).join('<br>')}</div></div>
+    <div class="box"><button class="btn gray" id="quit">🏠 回到首頁（進度已自動儲存）</button></div>`;
+  document.getElementById('quit').onclick = () => { S=null; tab='play'; render(); };
+}
+
+function rulesHtml(){
+  return `<h3 style="margin-top:0">📖 怎麼玩</h3><div class="rules">
+  <b>目標：</b>在人生結束時，用卡片拼出分數最高的人生。<br>
+  <b>每回合：</b>擲 4 顆骰子，可以鎖定喜歡的骰子，重擲其他的（最多 2 次）。<br>
+  　💡智慧 💰金錢 🤝人際 🏃健康 是資源；😊快樂 可當<b>任何</b>資源。<br>
+  　😢低潮 會被鎖死不能重擲，<b>累積 3 顆就跌倒</b>，這回合不能買卡，但得到 1 點韌性。<br>
+  　擲出 3 顆以上 😊 觸發<b>人生奇蹟</b>：可免費拿市場上任 1 張卡。<br>
+  <b>買卡：</b>用骰子＋固定收入購買市場上的卡，每回合最多 2 張。有些卡會帶來<b>每回合固定收入</b>。<br>
+  <b>天賦：</b>每人開局有一項天賦，每回合固定 +1 該資源。<br>
+  <b>三個階段：</b>🌱青春 → 🔥打拼 → 🍂收穫，進入新階段時市場換成更貴、更高分的卡。<br>
+  <b>結算：</b>卡片分數＋韌性＋多元人生（4／5／6 種類別 = +3／+6／+10）＋祕密人生目標。</div>`;
+}
+function renderRules(){ $app.innerHTML = header() + `<div class="box">${rulesHtml()}</div>`; }
+
+function renderEnd(){
+  const ranked = S.players.map(p=>({p,s:score(p,true)})).sort((a,b)=>b.s.total-a.s.total);
+  $app.innerHTML = `<div class="center" style="margin:16px 0"><div class="big">🏆</div><h1>${esc(ranked[0].p.name)} 活出了最精彩的人生！</h1></div>
+    <div class="box"><table><tr><th>玩家</th><th>卡片</th><th>多元</th><th>韌性</th><th>目標</th><th>總分</th></tr>
+    ${ranked.map(({p,s},i)=>`<tr><td>${['🥇','🥈','🥉'][i]||''} ${esc(p.name)}</td><td>${s.cards}</td><td>${s.div}</td><td>${s.grit}</td><td>${s.goal}</td><td><b>${s.total}</b></td></tr>`).join('')}
+    </table></div>
+    ${ranked.map(({p})=>{const g=GOALS[p.goal];return `<div class="box"><b>${esc(p.name)}</b>　🎯 ${g.n}（${g.d}）${g.f(p)?'✅':'❌'}
+      <div class="sub" style="margin-top:6px">${p.cards.map(id=>CATS[CARD(id).cat].i+CARD(id).n).join('、')||'（空白人生）'}</div></div>`;}).join('')}
+    <div class="box"><button class="btn" id="again">再活一次 🔄</button></div>`;
+  document.getElementById('again').onclick = () => { localStorage.removeItem(SAVE_KEY); S=null; tab='play'; render(); };
+}
+
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ tab=b.dataset.tab; render(); scrollTo({top:0}); });
+render();
+</script>
+</body>
+</html>
