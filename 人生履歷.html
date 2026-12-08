@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>人生進行式 · 擲骰拼人生</title>
+<meta name="claude:search" content="A pass-and-play dice board game for 2 to 6 players on one phone. Players roll and reroll four resource dice, push their luck against sad faces, and buy life-event cards across three life stages to build the highest-scoring life story. Secret goals, stage card decks and a final score table, in a clean purple card-based mobile layout.">
 <style>
   :root{--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--bg:#f6f3ee;--card:#fff;--main:#7c3aed;--main2:#a78bfa;--ok:#16a34a;--bad:#dc2626}
   *{box-sizing:border-box}
@@ -170,9 +171,11 @@ const catCount = (p,c) => p.cards.filter(id=>CARD(id).cat===c).length;
 const stageOf = r => Math.min(3, Math.ceil(r / (S.R/3)));
 const esc = s => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 
-function save(){ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
+function hasSave(){ try{ return !!localStorage.getItem(SAVE_KEY); }catch(e){ return false; } }
+function clearSave(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
 function load(){
-  try{ const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if(s && s.v===1){ buildCards(s.copies); return s; } }catch(e){}
+  try{ const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if(s && s.v===1){ buildCards(s.copies); return s; } }catch(e){}
   return null;
 }
 
@@ -306,7 +309,7 @@ function header(){
 }
 
 function renderSetup(){
-  const has = !!localStorage.getItem(SAVE_KEY);
+  const has = hasSave();
   $app.innerHTML = `
     <div class="center" style="margin:20px 0 14px"><div class="big">🎲📜</div><h1>人生進行式</h1><div class="sub">擲骰、拼湊屬於你的人生故事｜單機輪流玩</div></div>
     ${has?`<div class="box"><button class="btn" id="resume">▶ 繼續上一局</button></div>`:''}
@@ -328,9 +331,10 @@ function renderSetup(){
   };
   drawNames();
   document.getElementById('cnt').onchange = drawNames;
-  if(has) document.getElementById('resume').onclick = () => { S = load(); if(!S){ localStorage.removeItem(SAVE_KEY); toast('存檔讀取失敗'); return renderSetup(); } tab='play'; render(); };
+  if(has) document.getElementById('resume').onclick = () => { S = load(); if(!S){ clearSave(); toast('存檔讀取失敗'); return renderSetup(); } tab='play'; render(); };
   document.getElementById('go').onclick = () => {
-    if(has && !confirm('開新局會覆蓋上一局的進度，確定嗎？')) return;
+    const go = document.getElementById('go');
+    if(has && !go.dataset.ok){ go.dataset.ok='1'; go.textContent='⚠️ 會覆蓋上一局進度，再按一次確認'; go.style.background='#dc2626'; return; }
     const names = [...document.querySelectorAll('#names input')].map((el,i)=>el.value.trim()||`玩家 ${i+1}`);
     newGame(names, +document.getElementById('len').value); tab='play'; render();
   };
@@ -458,7 +462,7 @@ function renderEnd(){
     ${ranked.map(({p})=>{const g=GOALS[p.goal];return `<div class="box"><b>${esc(p.name)}</b>　🎯 ${g.n}（${g.d}）${g.f(p)?'✅':'❌'}
       <div class="sub" style="margin-top:6px">${p.cards.map(id=>CATS[CARD(id).cat].i+CARD(id).n).join('、')||'（空白人生）'}</div></div>`;}).join('')}
     <div class="box"><button class="btn" id="again">再活一次 🔄</button></div>`;
-  document.getElementById('again').onclick = () => { localStorage.removeItem(SAVE_KEY); S=null; tab='play'; render(); };
+  document.getElementById('again').onclick = () => { clearSave(); S=null; tab='play'; render(); };
 }
 
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ tab=b.dataset.tab; render(); scrollTo({top:0}); });
